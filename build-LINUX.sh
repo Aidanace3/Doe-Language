@@ -12,7 +12,6 @@ CONFIGURATION="Release"
 
 ARTIFACTS_ROOT="${SCRIPT_DIR}/artifacts/${VERSION}"
 RUNTIME_OUT="${SCRIPT_DIR}/published/${RUNTIME}"
-EXTENSION_DIR="${SCRIPT_DIR}/Dough"
 
 # Colors for output
 RED='\033[0;31m'
@@ -74,6 +73,26 @@ fix_fxr_corruption() {
     fi
 }
 
+# Initialize git submodules
+init_submodules() {
+    print_header "Initializing Git Submodules"
+    
+    if [ ! -f "Dough/Doe-Language.csproj" ]; then
+        print_info "Initializing submodules..."
+        git submodule update --init --recursive || {
+            print_error "Failed to initialize submodules"
+            exit 1
+        }
+    fi
+    
+    if [ ! -f "Dough/Doe-Language.csproj" ]; then
+        print_error "Project file not found after submodule init: Dough/Doe-Language.csproj"
+        exit 1
+    fi
+    
+    print_success "Submodules initialized"
+}
+
 # Check prerequisites
 check_prerequisites() {
     print_header "Checking Prerequisites"
@@ -99,14 +118,6 @@ check_prerequisites() {
     
     DOTNET_VERSION=$(dotnet --version)
     print_success ".NET SDK found: $DOTNET_VERSION"
-    
-    # Check project file exists
-    if [ ! -f "Other_Bullshit/Doe-Language.csproj" ]; then
-        print_error "Project file not found: Other_Bullshit/Doe-Language.csproj"
-        exit 1
-    fi
-    
-    print_success "Project file found"
     
     # Check supported runtime
     case "$RUNTIME" in
@@ -137,7 +148,7 @@ build_runtime() {
     
     print_debug "Starting dotnet publish..."
     
-    if ! dotnet publish "Other_Bullshit/Doe-Language.csproj" \
+    if ! dotnet publish "Dough/Doe-Language.csproj" \
         -c "$CONFIGURATION" \
         -r "$RUNTIME" \
         --self-contained true \
@@ -303,6 +314,7 @@ main() {
     echo "Runtime: ${RUNTIME}"
     echo ""
     
+    init_submodules
     check_prerequisites
     build_runtime
     verify_build
